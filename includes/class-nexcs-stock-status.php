@@ -15,6 +15,8 @@ class NexCS_Stock_Status {
 	const STATUS_COMING_SOON  = 'coming_soon';
 	const META_CUSTOM_MESSAGE = '_nexcs_custom_message';
 	const OPTION_KEY          = 'nexcs_settings';
+	const CACHE_KEY           = 'discontinued_product_ids';
+	const CACHE_GROUP         = 'nexcs';
 
 	/**
 	 * Register hooks.
@@ -30,6 +32,12 @@ class NexCS_Stock_Status {
 
 		// Catalog & search visibility for discontinued products.
 		add_action( 'woocommerce_product_query', array( self::class, 'filter_catalog_query' ) );
+
+		// Invalidate object cache when products change.
+		add_action( 'woocommerce_update_product', array( self::class, 'flush_discontinued_cache' ) );
+		add_action( 'woocommerce_new_product', array( self::class, 'flush_discontinued_cache' ) );
+		add_action( 'woocommerce_delete_product', array( self::class, 'flush_discontinued_cache' ) );
+		add_action( 'wp_trash_post', array( self::class, 'flush_discontinued_cache' ) );
 
 		// Product-level custom message field.
 		add_action( 'woocommerce_product_options_stock_status', array( self::class, 'render_product_custom_message_field' ) );
@@ -181,6 +189,28 @@ class NexCS_Stock_Status {
 			return;
 		}
 
+		// Use external object cache (Redis/Memcached) when available.
+		if ( wp_using_ext_object_cache() ) {
+			$discontinued_ids = wp_cache_get( self::CACHE_KEY, self::CACHE_GROUP );
+			if ( false === $discontinued_ids ) {
+				$discontinued_ids = wc_get_products(
+					array(
+						'status'       => 'publish',
+						'stock_status' => self::STATUS_DISCONTINUED,
+						'limit'        => -1,
+						'return'       => 'ids',
+					)
+				);
+				wp_cache_set( self::CACHE_KEY, $discontinued_ids, self::CACHE_GROUP, HOUR_IN_SECONDS );
+			}
+
+			if ( ! empty( $discontinued_ids ) && is_array( $discontinued_ids ) ) {
+				$existing = (array) $query->get( 'post__not_in' );
+				$query->set( 'post__not_in', array_unique( array_merge( $existing, $discontinued_ids ) ) );
+			}
+			return;
+		}
+
 		$meta_query   = (array) $query->get( 'meta_query' );
 		$meta_query[] = array(
 			'relation' => 'OR',
@@ -195,6 +225,15 @@ class NexCS_Stock_Status {
 			),
 		);
 		$query->set( 'meta_query', $meta_query );
+	}
+
+	/**
+	 * Flush cached discontinued product IDs when external object cache is active.
+	 */
+	public static function flush_discontinued_cache(): void {
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_delete( self::CACHE_KEY, self::CACHE_GROUP );
+		}
 	}
 
 	/**
