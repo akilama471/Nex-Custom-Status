@@ -1,14 +1,14 @@
 <?php
 /**
  * Plugin Name:       NexCustomStatus
- * Plugin URI:        https://www.nextgenware.lk/
+ * Plugin URI:        https://github.com/akilama471/NexSale-WooCommerce
  * Description:       Lightweight WooCommerce plugin to add custom stock statuses (Discontinued, Coming Soon) with custom messages and catalog visibility controls.
  * Version:           1.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
- * Author:            Nextgenware
- * Author URI:        https://www.nextgenware.lk/
- * Contributors:      nextgenware, akilama471
+ * Author:            H.G Akila Madhushanka
+ * Author URI:        https://github.com/akilama471
+ * Contributors:      akilama471, nextgenware
  * License:           GPL-3.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:       nex-custom-status
@@ -16,7 +16,7 @@
  * Requires Plugins:  woocommerce
  *
  * @package NexCustomStatus
- * @author  Nextgenware (Contribution: nextgenware, akilama471)
+ * @author  H.G Akila Madhushanka (Contribution: akilama471, nextgenware)
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
