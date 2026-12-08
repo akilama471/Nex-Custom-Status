@@ -180,9 +180,8 @@ class NexCS_Admin_Settings {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$active_tab   = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings';
-		$settings_url = admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&tab=settings' );
-		$dev_url      = admin_url( 'admin.php?page=' . self::PAGE_SLUG . '&tab=developer' );
+		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings';
+		$is_dev     = ( 'developer' === $active_tab );
 		?>
 		<div class="wrap">
 			<h1>
@@ -190,16 +189,26 @@ class NexCS_Admin_Settings {
 				<span style="font-size:13px;font-weight:400;color:#646970;">v<?php echo esc_html( NEXCS_VERSION ); ?></span>
 			</h1>
 
-			<nav class="nav-tab-wrapper">
-				<a href="<?php echo esc_url( $settings_url ); ?>" class="nav-tab <?php echo 'developer' !== $active_tab ? 'nav-tab-active' : ''; ?>">
+			<nav class="nav-tab-wrapper" id="nexcs-nav-tabs">
+				<a href="#settings" data-tab="settings" class="nav-tab <?php echo ! $is_dev ? 'nav-tab-active' : ''; ?>">
 					<?php esc_html_e( 'Settings', 'nex-custom-status' ); ?>
 				</a>
-				<a href="<?php echo esc_url( $dev_url ); ?>" class="nav-tab <?php echo 'developer' === $active_tab ? 'nav-tab-active' : ''; ?>">
+				<a href="#developer" data-tab="developer" class="nav-tab <?php echo $is_dev ? 'nav-tab-active' : ''; ?>">
 					<?php esc_html_e( 'Developer', 'nex-custom-status' ); ?>
 				</a>
 			</nav>
 
-			<?php if ( 'developer' === $active_tab ) : ?>
+			<div id="nexcs-tab-settings" class="nexcs-tab-panel" style="<?php echo $is_dev ? 'display:none;' : ''; ?>">
+				<form method="post" action="options.php">
+					<?php
+					settings_fields( 'nexcs_settings_group' );
+					do_settings_sections( self::PAGE_SLUG );
+					submit_button();
+					?>
+				</form>
+			</div>
+
+			<div id="nexcs-tab-developer" class="nexcs-tab-panel" style="<?php echo ! $is_dev ? 'display:none;' : ''; ?>">
 				<div class="card" style="max-width:720px;margin-top:20px;padding:20px;">
 					<h2><?php esc_html_e( 'About NexCustomStatus', 'nex-custom-status' ); ?></h2>
 					<table class="form-table" role="presentation">
@@ -229,16 +238,37 @@ class NexCS_Admin_Settings {
 						</tr>
 					</table>
 				</div>
-			<?php else : ?>
-				<form method="post" action="options.php">
-					<?php
-					settings_fields( 'nexcs_settings_group' );
-					do_settings_sections( self::PAGE_SLUG );
-					submit_button();
-					?>
-				</form>
-			<?php endif; ?>
+			</div>
 		</div>
+		<script>
+			(function () {
+				var nav = document.getElementById('nexcs-nav-tabs');
+				if (!nav) return;
+				var tabs = nav.querySelectorAll('.nav-tab');
+				var panels = document.querySelectorAll('.nexcs-tab-panel');
+				function activateTab(tabName) {
+					tabs.forEach(function (t) {
+						t.classList.toggle('nav-tab-active', t.getAttribute('data-tab') === tabName);
+					});
+					panels.forEach(function (p) {
+						p.style.display = (p.id === 'nexcs-tab-' + tabName) ? '' : 'none';
+					});
+				}
+				tabs.forEach(function (tab) {
+					tab.addEventListener('click', function (e) {
+						e.preventDefault();
+						var target = this.getAttribute('data-tab');
+						activateTab(target);
+						if (window.history && window.history.replaceState) {
+							window.history.replaceState(null, '', '#' + target);
+						}
+					});
+				});
+				if (window.location.hash === '#developer') {
+					activateTab('developer');
+				}
+			})();
+		</script>
 		<?php
 	}
 }
