@@ -19,7 +19,7 @@ class NexCS_Admin_Settings {
 	 * Register admin hooks.
 	 */
 	public static function init(): void {
-		add_action( 'admin_menu', array( self::class, 'add_menu' ), 20 );
+		add_action( 'admin_menu', array( self::class, 'add_menu' ) );
 		add_action( 'admin_init', array( self::class, 'register_settings' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( NEXCS_PLUGIN_FILE ), array( self::class, 'add_plugin_action_links' ) );
 	}
@@ -48,7 +48,9 @@ class NexCS_Admin_Settings {
 	 * Register Nextgenware top-level menu (if missing) and NexCustomStatus submenu.
 	 */
 	public static function add_menu(): void {
-		if ( empty( menu_page_url( self::PARENT_SLUG, false ) ) ) {
+		$parent_slug = self::PARENT_SLUG;
+
+		if ( empty( menu_page_url( $parent_slug, false ) ) ) {
 			$svg_icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M4.5 16V4h2.6l5.8 8.1V4h2.6v12h-2.6L7.1 7.9V16H4.5z" fill="#2271b1"/></svg>';
 			$icon_url = 'data:image/svg+xml;base64,' . base64_encode( $svg_icon ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 
@@ -56,7 +58,7 @@ class NexCS_Admin_Settings {
 				__( 'Nextgenware', 'nex-custom-status' ),
 				__( 'Nextgenware', 'nex-custom-status' ),
 				'manage_options',
-				self::PARENT_SLUG,
+				$parent_slug,
 				array( self::class, 'render_page' ),
 				$icon_url,
 				58
@@ -64,7 +66,7 @@ class NexCS_Admin_Settings {
 		}
 
 		add_submenu_page(
-			self::PARENT_SLUG,
+			$parent_slug,
 			__( 'NexCustomStatus', 'nex-custom-status' ),
 			__( 'NexCustomStatus', 'nex-custom-status' ),
 			'manage_options',
@@ -72,7 +74,7 @@ class NexCS_Admin_Settings {
 			array( self::class, 'render_page' )
 		);
 
-		remove_submenu_page( self::PARENT_SLUG, self::PARENT_SLUG );
+		remove_submenu_page( $parent_slug, $parent_slug );
 	}
 
 	/**
