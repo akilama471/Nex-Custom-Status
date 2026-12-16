@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       NexCustomStatus
+ * Plugin Name:       Nextgenware Custom Status
  * Plugin URI:        https://github.com/akilama471/NexSale-WooCommerce
  * Description:       Lightweight WooCommerce plugin to add custom stock statuses (Discontinued, Coming Soon) with custom messages and catalog visibility controls.
  * Version:           1.0.0

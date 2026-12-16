@@ -22,6 +22,92 @@ class NexCS_Admin_Settings {
 		add_action( 'admin_menu', array( self::class, 'add_menu' ) );
 		add_action( 'admin_init', array( self::class, 'register_settings' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( NEXCS_PLUGIN_FILE ), array( self::class, 'add_plugin_action_links' ) );
+
+		if ( ! defined( 'NEXTGENWARE_PLUGINS_TAB_REGISTERED' ) ) {
+			define( 'NEXTGENWARE_PLUGINS_TAB_REGISTERED', true );
+			add_filter( 'views_plugins', array( self::class, 'add_nextgenware_plugins_tab' ) );
+			add_action( 'pre_current_active_plugins', array( self::class, 'filter_nextgenware_plugins_list' ) );
+		}
+	}
+
+	/**
+	 * Add "Nextgenware" custom tab to the Plugins screen using views_plugins.
+	 *
+	 * @param array<string, string> $views Existing plugin list views.
+	 * @return array<string, string>
+	 */
+	public static function add_nextgenware_plugins_tab( array $views ): array {
+		if ( isset( $views['nextgenware'] ) ) {
+			return $views;
+		}
+
+		$all_plugins = function_exists( 'get_plugins' ) ? get_plugins() : array();
+		$count       = 0;
+
+		foreach ( $all_plugins as $plugin_file => $plugin_data ) {
+			if ( self::is_nextgenware_plugin( $plugin_file, $plugin_data ) ) {
+				++$count;
+			}
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$current = isset( $_GET['plugin_status'] ) && 'nextgenware' === sanitize_key( wp_unslash( $_GET['plugin_status'] ) );
+		$class   = $current ? ' class="current" aria-current="page"' : '';
+		$url     = admin_url( 'plugins.php?plugin_status=nextgenware' );
+
+		$views['nextgenware'] = sprintf(
+			'<a href="%s"%s>%s <span class="count">(%d)</span></a>',
+			esc_url( $url ),
+			$class,
+			esc_html__( 'Nextgenware', 'nex-custom-status' ),
+			$count
+		);
+
+		return $views;
+	}
+
+	/**
+	 * Filter the Plugins list table when the "Nextgenware" tab is active.
+	 */
+	public static function filter_nextgenware_plugins_list(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $_GET['plugin_status'] ) || 'nextgenware' !== sanitize_key( wp_unslash( $_GET['plugin_status'] ) ) ) {
+			return;
+		}
+
+		global $wp_list_table;
+		if ( ! is_object( $wp_list_table ) || empty( $wp_list_table->items ) || ! is_array( $wp_list_table->items ) ) {
+			return;
+		}
+
+		$wp_list_table->items = array_filter(
+			$wp_list_table->items,
+			static function ( $plugin_data, $plugin_file ) {
+				return self::is_nextgenware_plugin( (string) $plugin_file, (array) $plugin_data );
+			},
+			ARRAY_FILTER_USE_BOTH
+		);
+	}
+
+	/**
+	 * Check whether a plugin belongs to Nextgenware / Akila Madhushanka.
+	 *
+	 * @param string               $plugin_file Plugin basename.
+	 * @param array<string, mixed> $plugin_data Plugin header data.
+	 * @return bool
+	 */
+	private static function is_nextgenware_plugin( string $plugin_file, array $plugin_data ): bool {
+		if ( defined( 'NEXCS_PLUGIN_FILE' ) && plugin_basename( NEXCS_PLUGIN_FILE ) === $plugin_file ) {
+			return true;
+		}
+
+		$haystack = strtolower(
+			(string) ( $plugin_data['Author'] ?? '' ) . ' ' .
+			(string) ( $plugin_data['AuthorURI'] ?? '' ) . ' ' .
+			(string) ( $plugin_data['PluginURI'] ?? '' )
+		);
+
+		return false !== strpos( $haystack, 'nextgenware' ) || false !== strpos( $haystack, 'akilama471' );
 	}
 
 	/**
@@ -67,8 +153,8 @@ class NexCS_Admin_Settings {
 
 		add_submenu_page(
 			$parent_slug,
-			__( 'NexCustomStatus', 'nex-custom-status' ),
-			__( 'NexCustomStatus', 'nex-custom-status' ),
+			__( 'Custom Status', 'nex-custom-status' ),
+			__( 'Custom Status', 'nex-custom-status' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( self::class, 'render_page' )
@@ -196,7 +282,7 @@ class NexCS_Admin_Settings {
 					<?php esc_html_e( 'Settings', 'nex-custom-status' ); ?>
 				</a>
 				<a href="#developer" data-tab="developer" class="nav-tab <?php echo $is_dev ? 'nav-tab-active' : ''; ?>">
-					<?php esc_html_e( 'Developer', 'nex-custom-status' ); ?>
+					<?php esc_html_e( 'About', 'nex-custom-status' ); ?>
 				</a>
 			</nav>
 
@@ -211,34 +297,26 @@ class NexCS_Admin_Settings {
 			</div>
 
 			<div id="nexcs-tab-developer" class="nexcs-tab-panel" style="<?php echo ! $is_dev ? 'display:none;' : ''; ?>">
-				<div class="card" style="max-width:720px;margin-top:20px;padding:20px;">
-					<h2><?php esc_html_e( 'About NexCustomStatus', 'nex-custom-status' ); ?></h2>
-					<table class="form-table" role="presentation">
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Plugin Name', 'nex-custom-status' ); ?></th>
-							<td><?php esc_html_e( 'NexCustomStatus', 'nex-custom-status' ); ?></td>
-						</tr>
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Version', 'nex-custom-status' ); ?></th>
-							<td><?php echo esc_html( NEXCS_VERSION ); ?></td>
-						</tr>
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Developer Name', 'nex-custom-status' ); ?></th>
-							<td>H.G Akila Madhushanka</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Portfolio', 'nex-custom-status' ); ?></th>
-							<td><a href="<?php echo esc_url( 'https://akilama471.github.io' ); ?>" target="_blank" rel="noopener noreferrer">akilama471.github.io</a></td>
-						</tr>
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Email', 'nex-custom-status' ); ?></th>
-							<td><a href="mailto:developer.akila5@gmail.com">developer.akila5@gmail.com</a></td>
-						</tr>
-						<tr>
-							<th scope="row"><?php esc_html_e( 'Why This Plugin?', 'nex-custom-status' ); ?></th>
-							<td><?php esc_html_e( 'Created to provide a free and open-source alternative with premium/pro-level features that anyone can use without paying for expensive pro plugins.', 'nex-custom-status' ); ?></td>
-						</tr>
+				<div style="max-width:720px;margin-top:16px;">
+					<h2><?php echo esc_html( sprintf( 'Nextgenware Custom Status v%s', NEXCS_VERSION ) ); ?></h2>
+					<p class="description"><?php esc_html_e( 'Free & Open-Source WooCommerce Custom Stock Status Plugin.', 'nex-custom-status' ); ?></p>
+
+					<table class="widefat striped" style="margin:16px 0;">
+						<tbody>
+							<tr><th><?php esc_html_e( 'Plugin Name', 'nex-custom-status' ); ?></th><td>Nextgenware Custom Status</td></tr>
+							<tr><th><?php esc_html_e( 'Version', 'nex-custom-status' ); ?></th><td><?php echo esc_html( NEXCS_VERSION ); ?></td></tr>
+							<tr><th><?php esc_html_e( 'Developer', 'nex-custom-status' ); ?></th><td>H.G Akila Madhushanka</td></tr>
+							<tr><th><?php esc_html_e( 'Portfolio', 'nex-custom-status' ); ?></th><td><a href="https://akilama471.github.io" target="_blank" rel="noopener noreferrer">akilama471.github.io</a></td></tr>
+							<tr><th><?php esc_html_e( 'GitHub', 'nex-custom-status' ); ?></th><td><a href="https://github.com/akilama471" target="_blank" rel="noopener noreferrer">https://github.com/akilama471</a></td></tr>
+							<tr><th><?php esc_html_e( 'Email', 'nex-custom-status' ); ?></th><td><a href="mailto:developer.akila5@gmail.com">developer.akila5@gmail.com</a></td></tr>
+							<tr><th><?php esc_html_e( 'Organization', 'nex-custom-status' ); ?></th><td>Nextgenware</td></tr>
+							<tr><th><?php esc_html_e( 'Organization Website', 'nex-custom-status' ); ?></th><td><a href="https://nextgenware.lk" target="_blank" rel="noopener noreferrer">https://nextgenware.lk</a></td></tr>
+							<tr><th><?php esc_html_e( 'License', 'nex-custom-status' ); ?></th><td>GNU GPLv3</td></tr>
+						</tbody>
 					</table>
+
+					<h3><?php esc_html_e( 'Why This Plugin Was Created', 'nex-custom-status' ); ?></h3>
+					<p><?php esc_html_e( 'Created to provide a free and open-source alternative with premium/pro-level features that anyone can use without paying for expensive pro plugins.', 'nex-custom-status' ); ?></p>
 				</div>
 			</div>
 		</div>
